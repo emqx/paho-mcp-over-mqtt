@@ -152,6 +152,8 @@ mcp_server_t *mcp_server_init(const char *name, const char *description,
     server->will_opts   = will_opts;
 
     conn_opts.connectProperties = &props;
+    conn_opts.username          = server->user;
+    conn_opts.password          = server->password;
     conn_opts.will              = &server->will_opts;
     conn_opts.onSuccess5        = onConnect;
     conn_opts.onFailure5        = onConnectFailure;
