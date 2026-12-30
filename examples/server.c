@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "../include/mcp.h"
@@ -180,11 +181,46 @@ mcp_tool_t tools[] = {
     },
 };
 
+/* broker.emqx.io gives each username its own topic space. Use the same username
+ * for the MCP server and client: set MQTT_USERNAME to the username the other one
+ * prints. */
+static const char *get_username(void)
+{
+    static char   username[64];
+    unsigned char bytes[8];
+    const char   *env = getenv("MQTT_USERNAME");
+
+    if (env && env[0] != '\0') {
+        snprintf(username, sizeof(username), "%s", env);
+        return username;
+    }
+
+    FILE *f = fopen("/dev/urandom", "rb");
+    if (!f || fread(bytes, 1, sizeof(bytes), f) != sizeof(bytes)) {
+        srand((unsigned) time(NULL));
+        for (size_t i = 0; i < sizeof(bytes); i++) {
+            bytes[i] = (unsigned char) rand();
+        }
+    }
+    if (f) {
+        fclose(f);
+    }
+
+    int n = snprintf(username, sizeof(username), "emqx-");
+    for (size_t i = 0; i < sizeof(bytes); i++) {
+        n += snprintf(username + n, sizeof(username) - n, "%02x", bytes[i]);
+    }
+    return username;
+}
+
 void mcp_server_example()
 {
+    const char *username = get_username();
+    printf("Username: %s\n", username);
+
     mcp_server_t *server = mcp_server_init(
         "ESP32 Demo Server Name", "This is an example MCP server",
-        "tcp://broker.emqx.io:1883", "example_client", NULL, NULL, NULL);
+        "tcp://broker.emqx.io:1883", "example_client", username, NULL, NULL);
 
     mcp_server_register_tool(server, 4, tools);
 
