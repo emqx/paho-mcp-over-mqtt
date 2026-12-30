@@ -206,10 +206,9 @@ static const char *get_username(void)
         fclose(f);
     }
 
-    int n = snprintf(username, sizeof(username), "emqx-");
-    for (size_t i = 0; i < sizeof(bytes); i++) {
-        n += snprintf(username + n, sizeof(username) - n, "%02x", bytes[i]);
-    }
+    snprintf(username, sizeof(username),
+             "emqx-%02x%02x%02x%02x%02x%02x%02x%02x", bytes[0], bytes[1],
+             bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
     return username;
 }
 
